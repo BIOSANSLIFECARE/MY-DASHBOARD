@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Global Checklist</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f2f5fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background: white;
+      width: 90%;
+      max-width: 850px;
+      padding: 35px;
+      border-radius: 18px;
+      border-top: 7px solid #2563b9;
+      box-shadow: 0 5px 25px #0001;
+    }
+
+    h1 {
+      text-align: center;
+      color: #17365d;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #777;
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 45px;
+    }
+
+    label {
+      display: block;
+      margin: 25px 0 10px;
+    }
+
+    .sheet {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 15px;
+      border: 1px solid #9aaac0;
+      border-radius: 10px;
+      font-size: 15px;
+    }
+
+    button {
+      padding: 14px;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .remove {
+      background: #eee;
+    }
+
+    .add {
+      width: 100%;
+      background: #e8eef8;
+      color: #174d91;
+      margin-top: 10px;
+    }
+
+    .connect {
+      width: 100%;
+      background: #1554b5;
+      color: white;
+      font-weight: bold;
+      margin-top: 35px;
+    }
+
+    .note {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>☑️ GLOBAL CHECKLIST</h1>
+  <p class="subtitle">Connect your checklist sheets</p>
+
+  <h2>Connect Checklist Sheets</h2>
+
+  <label>Google Sheet URLs</label>
+
+  <div id="sheetList">
+    <div class="sheet">
+      <input type="url" placeholder="Paste Google Sheet URL">
+      <button class="remove" onclick="removeSheet(this)">✕</button>
+    </div>
+  </div>
+
+  <button class="add" onclick="addSheet()">
+    + Add another sheet
+  </button>
+
+  <p class="note">
+    Add as many checklist sheets as you need.
+    Your task sheets should contain these columns:
+    Name, Email, Task ID, Task and Planned Date.
+  </p>
+
+  <button class="connect" onclick="connectSheets()">
+    Connect Sheets →
+  </button>
+
+  <p id="message"></p>
+
+</div>
+
+<script>
+  function addSheet() {
+    const list = document.getElementById("sheetList");
+
+    const div = document.createElement("div");
+    div.className = "sheet";
+
+    div.innerHTML = `
+      <input type="url" placeholder="Paste Google Sheet URL">
+      <button class="remove" onclick="removeSheet(this)">✕</button>
+    `;
+
+    list.appendChild(div);
+  }
+
+  function removeSheet(button) {
+    const list = document.getElementById("sheetList");
+
+    if (list.children.length > 1) {
+      button.parentElement.remove();
+    }
+  }
+
+  function connectSheets() {
+    const inputs = document.querySelectorAll("#sheetList input");
+    const urls = Array.from(inputs).map(input => input.value.trim());
+
+    if (urls.some(url => !url)) {
+      document.getElementById("message").textContent =
+        "Please enter all Google Sheet URLs.";
+      return;
+    }
+
+    if (urls.some(url => !url.includes("docs.google.com/spreadsheets/d/"))) {
+      document.getElementById("message").textContent =
+        "Please enter valid Google Sheets URLs.";
+      return;
+    }
+
+    document.getElementById("message").textContent =
+      "Sheet URLs entered. Backend connection is the next step.";
+  }
+</script>
+
+</body>
+</html>
