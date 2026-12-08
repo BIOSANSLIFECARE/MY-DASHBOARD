@@ -218,25 +218,33 @@ button:disabled {
     </div>
   </div>
 
-  <div class="cards">
-  <div class="card" id="todayCard"
-     onclick="setFilter('Today')">
-  <strong id="todayTasks">0</strong>
-  Today Tasks
-</div>
+<div class="cards">
 
-    <div class="card" id="pendingCard"
-         onclick="setFilter('Pending')">
-      <strong id="pendingTasks">0</strong>
-      Pending
-    </div>
-
-    <div class="card" id="completedCard"
-         onclick="setFilter('Completed')">
-      <strong id="completedTasks">0</strong>
-      Completed
-    </div>
+  <div class="card active" id="allCard"
+       onclick="setFilter('All')">
+    <strong id="totalTasks">0</strong>
+    Total Tasks
   </div>
+
+  <div class="card" id="todayCard"
+       onclick="setFilter('Today')">
+    <strong id="todayTasks">0</strong>
+    Today Tasks
+  </div>
+
+  <div class="card" id="pendingCard"
+       onclick="setFilter('Pending')">
+    <strong id="pendingTasks">0</strong>
+    Pending
+  </div>
+
+  <div class="card" id="completedCard"
+       onclick="setFilter('Completed')">
+    <strong id="completedTasks">0</strong>
+    Completed
+  </div>
+
+</div>
 
   <h2 id="taskHeading">All Tasks</h2>
 
@@ -489,7 +497,7 @@ function renderDashboard(result) {
 
   renderTasks();
 }
-  [4:11 PM, 12/8/2026] Anu: function isTodayTask(task) {
+function isTodayTask(task) {
   if (!task.planned) return false;
 
   const value = String(task.planned).trim();
