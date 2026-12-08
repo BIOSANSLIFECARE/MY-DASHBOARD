@@ -78,7 +78,7 @@ button:disabled {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   margin: 25px 0;
 }
@@ -219,11 +219,11 @@ button:disabled {
   </div>
 
   <div class="cards">
-    <div class="card active" id="allCard"
-         onclick="setFilter('All')">
-      <strong id="totalTasks">0</strong>
-      Total Tasks
-    </div>
+  <div class="card" id="todayCard"
+     onclick="setFilter('Today')">
+  <strong id="todayTasks">0</strong>
+  Today Tasks
+</div>
 
     <div class="card" id="pendingCard"
          onclick="setFilter('Pending')">
@@ -484,8 +484,37 @@ function renderDashboard(result) {
     result.completed;
 
   currentTasks = result.tasks || [];
+  document.getElementById("todayTasks").textContent =
+  currentTasks.filter(isTodayTask).length;
 
   renderTasks();
+}
+  [4:11 PM, 12/8/2026] Anu: function isTodayTask(task) {
+  if (!task.planned) return false;
+
+  const value = String(task.planned).trim();
+  let taskDate;
+
+  // Backend date format: dd/MM/yyyy HH:mm:ss
+  const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+
+  if (match) {
+    taskDate = new Date(
+      Number(match[3]),
+      Number(match[2]) - 1,
+      Number(match[1])
+    );
+  } else {
+    taskDate = new Date(value);
+  }
+
+  if (isNaN(taskDate.getTime())) return false;
+
+  const today = new Date();
+
+  return taskDate.getDate() === today.getDate() &&
+         taskDate.getMonth() === today.getMonth() &&
+         taskDate.getFullYear() === today.getFullYear();
 }
 
 function setFilter(filter) {
@@ -499,6 +528,9 @@ function setFilter(filter) {
 
   document.getElementById("completedCard")
     .classList.toggle("active", filter === "Completed");
+  
+  document.getElementById("todayCard")
+  .classList.toggle("active", filter === "Today");
 
   renderTasks();
 }
@@ -512,10 +544,12 @@ function renderTasks() {
       ? "All Tasks"
       : currentFilter + " Tasks";
 
-  const filtered = currentTasks.filter(task =>
-    currentFilter === "All" ||
-    task.status === currentFilter
-  );
+ const filtered = currentTasks.filter(task => {
+  if (currentFilter === "All") return true;
+  if (currentFilter === "Today") return isTodayTask(task);
+  return task.status === currentFilter;
+});
+ 
 
   if (!filtered.length) {
     const empty = document.createElement("p");
@@ -626,15 +660,24 @@ async function markDone(task, button) {
 }
 
 async function refreshTasks() {
-  const params = new URLSearchParams();
+  const button = document.querySelector(
+    'button[onclick="refreshTasks()"]'
+  );
 
+  const oldText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Refreshing...";
+
+  const params = new URLSearchParams();
   params.append("name", currentName);
   params.append("email", currentEmail);
   params.append("urls", JSON.stringify(selectedUrls));
+  params.append("_ts", Date.now());
 
   try {
     const response = await fetch(
-      API_URL + "?" + params.toString()
+      API_URL + "?" + params.toString(),
+      { cache: "no-store" }
     );
 
     if (!response.ok) {
@@ -644,14 +687,14 @@ async function refreshTasks() {
     const result = await response.json();
 
     if (!result.success) {
-      throw new Error(result.message);
+      throw new Error(result.message || "Refresh failed.");
     }
 
     renderDashboard(result);
 
     showMessage(
       "dashboardMessage",
-      "Tasks refreshed successfully."
+      "Latest tasks loaded successfully!"
     );
 
   } catch (error) {
@@ -659,14 +702,17 @@ async function refreshTasks() {
       "dashboardMessage",
       "Refresh error: " + error.message
     );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = oldText;
   }
 }
-
 function logout() {
   currentName = "";
   currentEmail = "";
   currentTasks = [];
-
+  
   document.getElementById("dashboard")
     .classList.add("hidden");
 
