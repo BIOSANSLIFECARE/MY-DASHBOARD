@@ -10,18 +10,18 @@
 
 body {
   margin: 0;
-  padding: 20px;
+  padding: 18px;
   font-family: Arial, sans-serif;
   background: #f2f5fa;
   color: #17365d;
 }
 
 .container {
-  max-width: 1000px;
-  margin: 30px auto;
-  background: white;
+  max-width: 1100px;
+  margin: 25px auto;
   padding: 25px;
-  border-radius: 16px;
+  background: white;
+  border-radius: 15px;
   box-shadow: 0 5px 25px #0001;
 }
 
@@ -30,15 +30,15 @@ h1, .subtitle { text-align: center; }
 
 input {
   width: 100%;
-  padding: 14px;
-  margin: 8px 0 15px;
+  padding: 13px;
+  margin: 8px 0 14px;
   border: 1px solid #bbc7d5;
   border-radius: 8px;
   font-size: 15px;
 }
 
 button {
-  padding: 13px 18px;
+  padding: 12px 17px;
   border: 0;
   border-radius: 8px;
   background: #1554b5;
@@ -48,7 +48,7 @@ button {
 }
 
 button:disabled {
-  opacity: .5;
+  opacity: .55;
   cursor: not-allowed;
 }
 
@@ -65,13 +65,12 @@ button:disabled {
 .remove {
   background: #fff0f0;
   color: #b42318;
-  padding: 10px;
 }
 
 .url-row {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
 }
 
 .url-row input { flex: 1; min-width: 0; }
@@ -85,7 +84,7 @@ button:disabled {
 
 .card {
   background: #edf3fc;
-  padding: 18px;
+  padding: 18px 10px;
   border: 2px solid transparent;
   border-radius: 10px;
   text-align: center;
@@ -103,7 +102,7 @@ button:disabled {
 .task {
   border: 1px solid #e0e5ed;
   border-radius: 10px;
-  padding: 15px;
+  padding: 16px;
   margin: 12px 0;
 }
 
@@ -112,6 +111,12 @@ button:disabled {
 .muted {
   color: #68778a;
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sheet-name {
+  font-size: 13px;
+  color: #52657b;
 }
 
 .status { color: #b7791f; font-weight: bold; }
@@ -124,25 +129,25 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.success { color: #16834a; }
+
 .hidden { display: none; }
 
 .toprow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.sheet-name {
-  font-size: 13px;
-  color: #52657b;
-  margin-bottom: 8px;
+@media(max-width:700px) {
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .container { padding: 17px; }
 }
 
-@media(max-width:600px) {
-  .cards { grid-template-columns: 1fr; }
-  .container { padding: 18px; }
+@media(max-width:400px) {
+  .cards { grid-template-columns: 1fr 1fr; }
 }
 </style>
 </head>
@@ -153,11 +158,11 @@ button:disabled {
 <h1>☑️ GLOBAL CHECKLIST</h1>
 <p class="subtitle">Employee Task Management Dashboard</p>
 
-<!-- URL SELECTION -->
+<!-- CONNECT SHEETS -->
 <div id="connectBox">
   <h2>Connect Checklist Sheets</h2>
+  <label>Google Spreadsheet URLs</label>
 
-  <label>Google Sheet URLs</label>
   <div id="urlList"></div>
 
   <button class="secondary primary" onclick="addUrl()">
@@ -165,10 +170,8 @@ button:disabled {
   </button>
 
   <p class="muted">
-    Add your Google Spreadsheet URLs.
-    Your URLs will be saved in this browser.
-    The Apps Script owner must have Editor access
-    to every selected spreadsheet.
+    Add your Google Sheet URLs. URLs are saved in this browser.
+    The Apps Script owner must have Editor access to every sheet.
   </p>
 
   <button class="primary" id="connectButton"
@@ -176,10 +179,10 @@ button:disabled {
     Connect Sheets →
   </button>
 
-  <p class="message" id="connectMessage"></p>
+  <p id="connectMessage" class="message"></p>
 </div>
 
-<!-- LOGIN -->
+<!-- EMPLOYEE LOGIN -->
 <div id="loginBox" class="hidden">
   <h2>Employee Login</h2>
 
@@ -198,7 +201,7 @@ button:disabled {
     Change Sheets
   </button>
 
-  <p class="message" id="loginMessage"></p>
+  <p id="loginMessage" class="message"></p>
 </div>
 
 <!-- DASHBOARD -->
@@ -211,52 +214,51 @@ button:disabled {
     </div>
 
     <div>
-      <button class="secondary" onclick="refreshTasks()">
-        Refresh ↻
-      </button>
+      <button class="secondary" id="refreshButton"
+              onclick="refreshTasks()">Refresh ↻</button>
       <button onclick="logout()">Logout</button>
     </div>
   </div>
 
-<div class="cards">
+  <div class="cards">
 
-  <div class="card active" id="allCard"
-       onclick="setFilter('All')">
-    <strong id="totalTasks">0</strong>
-    Total Tasks
+    <div class="card active" id="allCard"
+         onclick="setFilter('All')">
+      <strong id="totalTasks">0</strong>
+      Total Tasks
+    </div>
+
+    <div class="card" id="todayCard"
+         onclick="setFilter('Today')">
+      <strong id="todayTasks">0</strong>
+      Today Tasks
+    </div>
+
+    <div class="card" id="pendingCard"
+         onclick="setFilter('Pending')">
+      <strong id="pendingTasks">0</strong>
+      Pending Tasks
+    </div>
+
+    <div class="card" id="completedCard"
+         onclick="setFilter('Completed')">
+      <strong id="completedTasks">0</strong>
+      Completed Tasks
+    </div>
+
   </div>
-
-  <div class="card" id="todayCard"
-       onclick="setFilter('Today')">
-    <strong id="todayTasks">0</strong>
-    Today Tasks
-  </div>
-
-  <div class="card" id="pendingCard"
-       onclick="setFilter('Pending')">
-    <strong id="pendingTasks">0</strong>
-    Pending
-  </div>
-
-  <div class="card" id="completedCard"
-       onclick="setFilter('Completed')">
-    <strong id="completedTasks">0</strong>
-    Completed
-  </div>
-
-</div>
 
   <h2 id="taskHeading">All Tasks</h2>
 
   <div id="taskList"></div>
-  <p class="message" id="dashboardMessage"></p>
+  <p id="dashboardMessage" class="message"></p>
 </div>
 
 </div>
 
 <script>
 
-// DEPLOYED APPS SCRIPT URL
+// YOUR DEPLOYED APPS SCRIPT WEB APP URL
 const API_URL =
 "https://script.google.com/macros/s/AKfycbytsOnzUHmwbXwHnxSlmus7AbN5LQ3gHYYHcgQ3uZOacHEEEOgWyi8Gm_8QYS5PsYLX/exec";
 
@@ -268,19 +270,22 @@ let currentEmail = "";
 let currentTasks = [];
 let currentFilter = "All";
 
-function showMessage(id, message) {
-  document.getElementById(id).textContent = message;
+// MESSAGE
+function showMessage(id, message, success = false) {
+  const element = document.getElementById(id);
+  element.textContent = message;
+  element.classList.toggle("success", success);
 }
 
+// LOAD SAVED URLS
 function loadSavedUrls() {
   try {
     const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEY) || "[]"
     );
 
-    selectedUrls = Array.isArray(saved) && saved.length
-      ? saved
-      : [""];
+    selectedUrls =
+      Array.isArray(saved) && saved.length ? saved : [""];
 
   } catch (error) {
     selectedUrls = [""];
@@ -289,6 +294,7 @@ function loadSavedUrls() {
   renderUrls();
 }
 
+// SAVE URLS
 function saveUrls() {
   localStorage.setItem(
     STORAGE_KEY,
@@ -296,6 +302,7 @@ function saveUrls() {
   );
 }
 
+// DISPLAY URL INPUTS
 function renderUrls() {
   const list = document.getElementById("urlList");
   list.innerHTML = "";
@@ -308,9 +315,9 @@ function renderUrls() {
     number.textContent = (index + 1) + ".";
 
     const input = document.createElement("input");
-    input.type = "url";
+    input.type = "text";
     input.placeholder =
-      "https://docs.google.com/spreadsheets/d/...";
+      "Paste Google Spreadsheet URL here";
     input.value = url;
 
     input.oninput = function() {
@@ -320,7 +327,7 @@ function renderUrls() {
 
     const remove = document.createElement("button");
     remove.className = "remove";
-    remove.textContent = "✕";
+    remove.textContent = "Remove";
     remove.disabled = selectedUrls.length === 1;
 
     remove.onclick = function() {
@@ -332,16 +339,17 @@ function renderUrls() {
     row.appendChild(number);
     row.appendChild(input);
     row.appendChild(remove);
-
     list.appendChild(row);
   });
 }
 
+// ADD ANOTHER SHEET
 function addUrl() {
   selectedUrls.push("");
   renderUrls();
 }
 
+// CONNECT SHEETS
 function connectSheets() {
   const urls = selectedUrls
     .map(url => url.trim())
@@ -358,7 +366,7 @@ function connectSheets() {
   if (urls.length > 10) {
     showMessage(
       "connectMessage",
-      "Maximum 10 sheets can be connected."
+      "Maximum 10 spreadsheets can be connected."
     );
     return;
   }
@@ -376,7 +384,6 @@ function connectSheets() {
   }
 
   selectedUrls = [...new Set(urls)];
-
   saveUrls();
 
   document.getElementById("connectBox")
@@ -388,6 +395,7 @@ function connectSheets() {
   showMessage("connectMessage", "");
 }
 
+// BACK TO SHEET SCREEN
 function backToSheets() {
   document.getElementById("loginBox")
     .classList.add("hidden");
@@ -396,6 +404,28 @@ function backToSheets() {
     .classList.remove("hidden");
 }
 
+// API GET REQUEST
+async function getTasksFromServer() {
+  const params = new URLSearchParams();
+
+  params.append("name", currentName);
+  params.append("email", currentEmail);
+  params.append("urls", JSON.stringify(selectedUrls));
+  params.append("_ts", Date.now());
+
+  const response = await fetch(
+    API_URL + "?" + params.toString(),
+    { cache: "no-store" }
+  );
+
+  if (!response.ok) {
+    throw new Error("Server error: " + response.status);
+  }
+
+  return await response.json();
+}
+
+// EMPLOYEE LOGIN
 async function login() {
   const name = document.getElementById("employeeName")
     .value.trim();
@@ -406,12 +436,13 @@ async function login() {
   if (!name || !email) {
     showMessage(
       "loginMessage",
-      "Please enter your name and email."
+      "Please enter employee name and email."
     );
     return;
   }
 
-  if (!selectedUrls.length || !selectedUrls.some(u => u.trim())) {
+  if (!selectedUrls.length ||
+      !selectedUrls.some(url => url.trim())) {
     showMessage(
       "loginMessage",
       "Please connect your sheets first."
@@ -423,29 +454,15 @@ async function login() {
   button.disabled = true;
   button.textContent = "Checking...";
 
+  currentName = name;
+  currentEmail = email;
+
   try {
-    const params = new URLSearchParams();
-
-    params.append("name", name);
-    params.append("email", email);
-    params.append("urls", JSON.stringify(selectedUrls));
-
-    const response = await fetch(
-      API_URL + "?" + params.toString()
-    );
-
-    if (!response.ok) {
-      throw new Error("Server error: " + response.status);
-    }
-
-    const result = await response.json();
+    const result = await getTasksFromServer();
 
     if (!result.success) {
       throw new Error(result.message || "Login failed.");
     }
-
-    currentName = name;
-    currentEmail = email;
 
     document.getElementById("loginBox")
       .classList.add("hidden");
@@ -453,6 +470,7 @@ async function login() {
     document.getElementById("dashboard")
       .classList.remove("hidden");
 
+    currentFilter = "All";
     renderDashboard(result);
 
     if (result.sheetErrors && result.sheetErrors.length) {
@@ -463,6 +481,9 @@ async function login() {
     }
 
   } catch (error) {
+    currentName = "";
+    currentEmail = "";
+
     showMessage(
       "loginMessage",
       "Login error: " + error.message
@@ -474,75 +495,87 @@ async function login() {
   }
 }
 
+// PARSE DATE
+function parseTaskDate(value) {
+  if (!value) return null;
+
+  const text = String(value).trim();
+
+  // dd/MM/yyyy or dd/MM/yyyy HH:mm:ss
+  const match = text.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})/
+  );
+
+  if (match) {
+    return new Date(
+      Number(match[3]),
+      Number(match[2]) - 1,
+      Number(match[1])
+    );
+  }
+
+  const date = new Date(text);
+  return isNaN(date.getTime()) ? null : date;
+}
+
+// CHECK TODAY TASK
+function isTodayTask(task) {
+  const taskDate = parseTaskDate(task.planned);
+  if (!taskDate) return false;
+
+  const today = new Date();
+
+  return taskDate.getDate() === today.getDate() &&
+    taskDate.getMonth() === today.getMonth() &&
+    taskDate.getFullYear() === today.getFullYear();
+}
+
+// RENDER DASHBOARD
 function renderDashboard(result) {
   document.getElementById("welcome").textContent =
     "Welcome, " + result.employee.name;
 
   document.getElementById("employeeInfo").textContent =
-    result.employee.department + " | " +
-    result.employee.email;
-
-  document.getElementById("totalTasks").textContent =
-    result.total;
-
-  document.getElementById("pendingTasks").textContent =
-    result.pending;
-
-  document.getElementById("completedTasks").textContent =
-    result.completed;
+    (result.employee.department || "") +
+    " | " + result.employee.email;
 
   currentTasks = result.tasks || [];
+
+  document.getElementById("totalTasks").textContent =
+    currentTasks.length;
+
   document.getElementById("todayTasks").textContent =
-  currentTasks.filter(isTodayTask).length;
+    currentTasks.filter(isTodayTask).length;
+
+  document.getElementById("pendingTasks").textContent =
+    currentTasks.filter(t => t.status === "Pending").length;
+
+  document.getElementById("completedTasks").textContent =
+    currentTasks.filter(t => t.status === "Completed").length;
 
   renderTasks();
 }
-function isTodayTask(task) {
-  if (!task.planned) return false;
 
-  const value = String(task.planned).trim();
-  let taskDate;
-
-  // Backend date format: dd/MM/yyyy HH:mm:ss
-  const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-
-  if (match) {
-    taskDate = new Date(
-      Number(match[3]),
-      Number(match[2]) - 1,
-      Number(match[1])
-    );
-  } else {
-    taskDate = new Date(value);
-  }
-
-  if (isNaN(taskDate.getTime())) return false;
-
-  const today = new Date();
-
-  return taskDate.getDate() === today.getDate() &&
-         taskDate.getMonth() === today.getMonth() &&
-         taskDate.getFullYear() === today.getFullYear();
-}
-
+// FILTER CARDS
 function setFilter(filter) {
   currentFilter = filter;
 
   document.getElementById("allCard")
     .classList.toggle("active", filter === "All");
 
+  document.getElementById("todayCard")
+    .classList.toggle("active", filter === "Today");
+
   document.getElementById("pendingCard")
     .classList.toggle("active", filter === "Pending");
 
   document.getElementById("completedCard")
     .classList.toggle("active", filter === "Completed");
-  
-  document.getElementById("todayCard")
-  .classList.toggle("active", filter === "Today");
 
   renderTasks();
 }
 
+// DISPLAY TASKS
 function renderTasks() {
   const list = document.getElementById("taskList");
   list.innerHTML = "";
@@ -552,19 +585,15 @@ function renderTasks() {
       ? "All Tasks"
       : currentFilter + " Tasks";
 
- const filtered = currentTasks.filter(task => {
-  if (currentFilter === "All") return true;
-  if (currentFilter === "Today") return isTodayTask(task);
-  return task.status === currentFilter;
-});
- 
+  const filtered = currentTasks.filter(task => {
+    if (currentFilter === "All") return true;
+    if (currentFilter === "Today") return isTodayTask(task);
+    return task.status === currentFilter;
+  });
 
   if (!filtered.length) {
     const empty = document.createElement("p");
-    empty.textContent = "No " +
-      (currentFilter === "All" ? "" : currentFilter.toLowerCase() + " ") +
-      "tasks found.";
-
+    empty.textContent = "No tasks found.";
     list.appendChild(empty);
     return;
   }
@@ -578,7 +607,6 @@ function renderTasks() {
 
     const details = document.createElement("p");
     details.className = "muted";
-
     details.textContent =
       "Task ID: " + (task.taskId || "-") +
       " | Frequency: " + (task.frequency || "-") +
@@ -587,7 +615,7 @@ function renderTasks() {
     const source = document.createElement("p");
     source.className = "sheet-name";
     source.textContent =
-      "Sheet: " + (task.spreadsheetName || "") +
+      "Spreadsheet: " + (task.spreadsheetName || "") +
       " | Tab: " + (task.sheetName || "");
 
     const status = document.createElement("p");
@@ -605,18 +633,17 @@ function renderTasks() {
     div.appendChild(status);
 
     if (task.status !== "Completed") {
-      const btn = document.createElement("button");
-      btn.textContent = "Mark Done";
-
-      btn.onclick = () => markDone(task, btn);
-
-      div.appendChild(btn);
+      const button = document.createElement("button");
+      button.textContent = "Mark Done";
+      button.onclick = () => markDone(task, button);
+      div.appendChild(button);
     }
 
     list.appendChild(div);
   });
 }
 
+// MARK TASK DONE
 async function markDone(task, button) {
   if (!confirm("Are you sure this task is completed?")) {
     return;
@@ -649,10 +676,14 @@ async function markDone(task, button) {
     const result = await response.json();
 
     if (!result.success) {
-      throw new Error(result.message);
+      throw new Error(result.message || "Update failed.");
     }
 
-    showMessage("dashboardMessage", result.message);
+    showMessage(
+      "dashboardMessage",
+      result.message || "Task updated successfully.",
+      true
+    );
 
     await refreshTasks();
 
@@ -667,32 +698,15 @@ async function markDone(task, button) {
   }
 }
 
+// REFRESH TASKS
 async function refreshTasks() {
-  const button = document.querySelector(
-    'button[onclick="refreshTasks()"]'
-  );
+  const button = document.getElementById("refreshButton");
 
-  const oldText = button.textContent;
   button.disabled = true;
   button.textContent = "Refreshing...";
 
-  const params = new URLSearchParams();
-  params.append("name", currentName);
-  params.append("email", currentEmail);
-  params.append("urls", JSON.stringify(selectedUrls));
-  params.append("_ts", Date.now());
-
   try {
-    const response = await fetch(
-      API_URL + "?" + params.toString(),
-      { cache: "no-store" }
-    );
-
-    if (!response.ok) {
-      throw new Error("Server error: " + response.status);
-    }
-
-    const result = await response.json();
+    const result = await getTasksFromServer();
 
     if (!result.success) {
       throw new Error(result.message || "Refresh failed.");
@@ -702,7 +716,8 @@ async function refreshTasks() {
 
     showMessage(
       "dashboardMessage",
-      "Latest tasks loaded successfully!"
+      "Latest tasks loaded successfully!",
+      true
     );
 
   } catch (error) {
@@ -713,14 +728,17 @@ async function refreshTasks() {
 
   } finally {
     button.disabled = false;
-    button.textContent = oldText;
+    button.textContent = "Refresh ↻";
   }
 }
+
+// LOGOUT
 function logout() {
   currentName = "";
   currentEmail = "";
   currentTasks = [];
-  
+  currentFilter = "All";
+
   document.getElementById("dashboard")
     .classList.add("hidden");
 
@@ -734,7 +752,7 @@ function logout() {
   showMessage("dashboardMessage", "");
 }
 
-// Start
+// START
 loadSavedUrls();
 
 </script>
