@@ -25,8 +25,8 @@ body {
   box-shadow: 0 5px 25px #0001;
 }
 
-h1 { text-align: center; }
-.subtitle { text-align: center; color: #777; }
+h1, .subtitle { text-align: center; }
+.subtitle { color: #777; }
 
 input {
   width: 100%;
@@ -34,7 +34,7 @@ input {
   margin: 8px 0 15px;
   border: 1px solid #bbc7d5;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 button {
@@ -57,6 +57,25 @@ button:disabled {
   margin-top: 10px;
 }
 
+.secondary {
+  background: #eaf0fa;
+  color: #1554b5;
+}
+
+.remove {
+  background: #fff0f0;
+  color: #b42318;
+  padding: 10px;
+}
+
+.url-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.url-row input { flex: 1; min-width: 0; }
+
 .cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -67,9 +86,13 @@ button:disabled {
 .card {
   background: #edf3fc;
   padding: 18px;
+  border: 2px solid transparent;
   border-radius: 10px;
   text-align: center;
+  cursor: pointer;
 }
+
+.card.active { border-color: #1554b5; }
 
 .card strong {
   display: block;
@@ -84,22 +107,15 @@ button:disabled {
   margin: 12px 0;
 }
 
-.task h3 { margin: 0 0 10px; }
+.task h3 { margin-top: 0; }
 
 .muted {
   color: #68778a;
   font-size: 14px;
 }
 
-.status {
-  font-weight: bold;
-  color: #b7791f;
-}
-
-.done {
-  color: #16834a;
-  font-weight: bold;
-}
+.status { color: #b7791f; font-weight: bold; }
+.done { color: #16834a; font-weight: bold; }
 
 .message {
   margin-top: 15px;
@@ -118,6 +134,12 @@ button:disabled {
   flex-wrap: wrap;
 }
 
+.sheet-name {
+  font-size: 13px;
+  color: #52657b;
+  margin-bottom: 8px;
+}
+
 @media(max-width:600px) {
   .cards { grid-template-columns: 1fr; }
   .container { padding: 18px; }
@@ -131,8 +153,34 @@ button:disabled {
 <h1>☑️ GLOBAL CHECKLIST</h1>
 <p class="subtitle">Employee Task Management Dashboard</p>
 
+<!-- URL SELECTION -->
+<div id="connectBox">
+  <h2>Connect Checklist Sheets</h2>
+
+  <label>Google Sheet URLs</label>
+  <div id="urlList"></div>
+
+  <button class="secondary primary" onclick="addUrl()">
+    + Add Another Sheet
+  </button>
+
+  <p class="muted">
+    Add your Google Spreadsheet URLs.
+    Your URLs will be saved in this browser.
+    The Apps Script owner must have Editor access
+    to every selected spreadsheet.
+  </p>
+
+  <button class="primary" id="connectButton"
+          onclick="connectSheets()">
+    Connect Sheets →
+  </button>
+
+  <p class="message" id="connectMessage"></p>
+</div>
+
 <!-- LOGIN -->
-<div id="loginBox">
+<div id="loginBox" class="hidden">
   <h2>Employee Login</h2>
 
   <label>Employee Name</label>
@@ -140,10 +188,14 @@ button:disabled {
 
   <label>Email Address</label>
   <input id="employeeEmail" type="email"
-         placeholder="Enter your registered email">
+         placeholder="Enter registered email">
 
   <button class="primary" id="loginButton" onclick="login()">
     Login to Dashboard
+  </button>
+
+  <button class="secondary primary" onclick="backToSheets()">
+    Change Sheets
   </button>
 
   <p class="message" id="loginMessage"></p>
@@ -157,54 +209,205 @@ button:disabled {
       <h2 id="welcome">Welcome</h2>
       <p class="muted" id="employeeInfo"></p>
     </div>
-    <button onclick="logout()">Logout</button>
+
+    <div>
+      <button class="secondary" onclick="refreshTasks()">
+        Refresh ↻
+      </button>
+      <button onclick="logout()">Logout</button>
+    </div>
   </div>
 
   <div class="cards">
-    <div class="card">
+    <div class="card active" id="allCard"
+         onclick="setFilter('All')">
       <strong id="totalTasks">0</strong>
       Total Tasks
     </div>
 
-    <div class="card">
+    <div class="card" id="pendingCard"
+         onclick="setFilter('Pending')">
       <strong id="pendingTasks">0</strong>
       Pending
     </div>
 
-    <div class="card">
+    <div class="card" id="completedCard"
+         onclick="setFilter('Completed')">
       <strong id="completedTasks">0</strong>
       Completed
     </div>
   </div>
 
-  <h2>My Tasks</h2>
-  <button onclick="refreshTasks()">Refresh Tasks ↻</button>
+  <h2 id="taskHeading">All Tasks</h2>
 
   <div id="taskList"></div>
   <p class="message" id="dashboardMessage"></p>
-
 </div>
+
 </div>
 
 <script>
 
-// YOUR DEPLOYED GOOGLE APPS SCRIPT URL
-const API_URL = "https://script.google.com/macros/s/AKfycbytsOnzUHmwbXwHnxSlmus7AbN5LQ3gHYYHcgQ3uZOacHEEEOgWyi8Gm_8QYS5PsYLX/exec";
+// DEPLOYED APPS SCRIPT URL
+const API_URL =
+"https://script.google.com/macros/s/AKfycbytsOnzUHmwbXwHnxSlmus7AbN5LQ3gHYYHcgQ3uZOacHEEEOgWyi8Gm_8QYS5PsYLX/exec";
 
+const STORAGE_KEY = "globalChecklistUrls";
+
+let selectedUrls = [];
 let currentName = "";
 let currentEmail = "";
+let currentTasks = [];
+let currentFilter = "All";
 
 function showMessage(id, message) {
   document.getElementById(id).textContent = message;
 }
 
-async function login() {
+function loadSavedUrls() {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "[]"
+    );
 
-  const name = document.getElementById("employeeName").value.trim();
-  const email = document.getElementById("employeeEmail").value.trim();
+    selectedUrls = Array.isArray(saved) && saved.length
+      ? saved
+      : [""];
+
+  } catch (error) {
+    selectedUrls = [""];
+  }
+
+  renderUrls();
+}
+
+function saveUrls() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(selectedUrls)
+  );
+}
+
+function renderUrls() {
+  const list = document.getElementById("urlList");
+  list.innerHTML = "";
+
+  selectedUrls.forEach((url, index) => {
+    const row = document.createElement("div");
+    row.className = "url-row";
+
+    const number = document.createElement("strong");
+    number.textContent = (index + 1) + ".";
+
+    const input = document.createElement("input");
+    input.type = "url";
+    input.placeholder =
+      "https://docs.google.com/spreadsheets/d/...";
+    input.value = url;
+
+    input.oninput = function() {
+      selectedUrls[index] = input.value;
+      saveUrls();
+    };
+
+    const remove = document.createElement("button");
+    remove.className = "remove";
+    remove.textContent = "✕";
+    remove.disabled = selectedUrls.length === 1;
+
+    remove.onclick = function() {
+      selectedUrls.splice(index, 1);
+      saveUrls();
+      renderUrls();
+    };
+
+    row.appendChild(number);
+    row.appendChild(input);
+    row.appendChild(remove);
+
+    list.appendChild(row);
+  });
+}
+
+function addUrl() {
+  selectedUrls.push("");
+  renderUrls();
+}
+
+function connectSheets() {
+  const urls = selectedUrls
+    .map(url => url.trim())
+    .filter(Boolean);
+
+  if (!urls.length) {
+    showMessage(
+      "connectMessage",
+      "Please enter at least one Google Sheet URL."
+    );
+    return;
+  }
+
+  if (urls.length > 10) {
+    showMessage(
+      "connectMessage",
+      "Maximum 10 sheets can be connected."
+    );
+    return;
+  }
+
+  const valid = urls.every(url =>
+    /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[a-zA-Z0-9_-]+/.test(url)
+  );
+
+  if (!valid) {
+    showMessage(
+      "connectMessage",
+      "Please enter valid Google Spreadsheet URLs."
+    );
+    return;
+  }
+
+  selectedUrls = [...new Set(urls)];
+
+  saveUrls();
+
+  document.getElementById("connectBox")
+    .classList.add("hidden");
+
+  document.getElementById("loginBox")
+    .classList.remove("hidden");
+
+  showMessage("connectMessage", "");
+}
+
+function backToSheets() {
+  document.getElementById("loginBox")
+    .classList.add("hidden");
+
+  document.getElementById("connectBox")
+    .classList.remove("hidden");
+}
+
+async function login() {
+  const name = document.getElementById("employeeName")
+    .value.trim();
+
+  const email = document.getElementById("employeeEmail")
+    .value.trim();
 
   if (!name || !email) {
-    showMessage("loginMessage", "Please enter your name and email.");
+    showMessage(
+      "loginMessage",
+      "Please enter your name and email."
+    );
+    return;
+  }
+
+  if (!selectedUrls.length || !selectedUrls.some(u => u.trim())) {
+    showMessage(
+      "loginMessage",
+      "Please connect your sheets first."
+    );
     return;
   }
 
@@ -213,13 +416,19 @@ async function login() {
   button.textContent = "Checking...";
 
   try {
+    const params = new URLSearchParams();
 
-    const url = API_URL +
-      "?name=" + encodeURIComponent(name) +
-      "&email=" + encodeURIComponent(email);
+    params.append("name", name);
+    params.append("email", email);
+    params.append("urls", JSON.stringify(selectedUrls));
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Server error: " + response.status);
+    const response = await fetch(
+      API_URL + "?" + params.toString()
+    );
+
+    if (!response.ok) {
+      throw new Error("Server error: " + response.status);
+    }
 
     const result = await response.json();
 
@@ -230,56 +439,95 @@ async function login() {
     currentName = name;
     currentEmail = email;
 
-    document.getElementById("loginBox").classList.add("hidden");
-    document.getElementById("dashboard").classList.remove("hidden");
+    document.getElementById("loginBox")
+      .classList.add("hidden");
+
+    document.getElementById("dashboard")
+      .classList.remove("hidden");
 
     renderDashboard(result);
 
-  } catch (error) {
+    if (result.sheetErrors && result.sheetErrors.length) {
+      showMessage(
+        "dashboardMessage",
+        result.sheetErrors.join(" | ")
+      );
+    }
 
+  } catch (error) {
     showMessage(
       "loginMessage",
       "Login error: " + error.message
     );
 
   } finally {
-
     button.disabled = false;
     button.textContent = "Login to Dashboard";
   }
 }
 
 function renderDashboard(result) {
-
   document.getElementById("welcome").textContent =
     "Welcome, " + result.employee.name;
 
   document.getElementById("employeeInfo").textContent =
-    result.employee.department + " | " + result.employee.email;
+    result.employee.department + " | " +
+    result.employee.email;
 
-  document.getElementById("totalTasks").textContent = result.total;
-  document.getElementById("pendingTasks").textContent = result.pending;
-  document.getElementById("completedTasks").textContent = result.completed;
+  document.getElementById("totalTasks").textContent =
+    result.total;
 
-  renderTasks(result.tasks || []);
+  document.getElementById("pendingTasks").textContent =
+    result.pending;
+
+  document.getElementById("completedTasks").textContent =
+    result.completed;
+
+  currentTasks = result.tasks || [];
+
+  renderTasks();
 }
 
-function renderTasks(tasks) {
+function setFilter(filter) {
+  currentFilter = filter;
 
+  document.getElementById("allCard")
+    .classList.toggle("active", filter === "All");
+
+  document.getElementById("pendingCard")
+    .classList.toggle("active", filter === "Pending");
+
+  document.getElementById("completedCard")
+    .classList.toggle("active", filter === "Completed");
+
+  renderTasks();
+}
+
+function renderTasks() {
   const list = document.getElementById("taskList");
   list.innerHTML = "";
 
-  if (!tasks.length) {
-    list.textContent = "No tasks found.";
+  document.getElementById("taskHeading").textContent =
+    currentFilter === "All"
+      ? "All Tasks"
+      : currentFilter + " Tasks";
+
+  const filtered = currentTasks.filter(task =>
+    currentFilter === "All" ||
+    task.status === currentFilter
+  );
+
+  if (!filtered.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "No " +
+      (currentFilter === "All" ? "" : currentFilter.toLowerCase() + " ") +
+      "tasks found.";
+
+    list.appendChild(empty);
     return;
   }
 
-  tasks.forEach(task => {
-
-    const completed =
-      task.status === "Completed" ||
-      task.status === "Done";
-
+  filtered.forEach(task => {
     const div = document.createElement("div");
     div.className = "task";
 
@@ -288,28 +536,37 @@ function renderTasks(tasks) {
 
     const details = document.createElement("p");
     details.className = "muted";
+
     details.textContent =
-      "Task ID: " + task.taskId +
-      " | Frequency: " + task.frequency +
+      "Task ID: " + (task.taskId || "-") +
+      " | Frequency: " + (task.frequency || "-") +
       " | Planned: " + (task.planned || "-");
 
-    const status = document.createElement("p");
-    status.className = completed ? "done" : "status";
+    const source = document.createElement("p");
+    source.className = "sheet-name";
+    source.textContent =
+      "Sheet: " + (task.spreadsheetName || "") +
+      " | Tab: " + (task.sheetName || "");
 
-    status.textContent = completed
-      ? "✓ Completed | " + (task.actual || "")
-      : "● Pending";
+    const status = document.createElement("p");
+    status.className =
+      task.status === "Completed" ? "done" : "status";
+
+    status.textContent =
+      task.status === "Completed"
+        ? "✓ Completed | " + (task.actual || "")
+        : "● Pending";
 
     div.appendChild(title);
     div.appendChild(details);
+    div.appendChild(source);
     div.appendChild(status);
 
-    if (!completed) {
-
+    if (task.status !== "Completed") {
       const btn = document.createElement("button");
       btn.textContent = "Mark Done";
 
-      btn.onclick = () => markDone(task.taskId, btn);
+      btn.onclick = () => markDone(task, btn);
 
       div.appendChild(btn);
     }
@@ -318,20 +575,22 @@ function renderTasks(tasks) {
   });
 }
 
-async function markDone(taskId, button) {
-
-  if (!confirm("Are you sure this task is completed?")) return;
+async function markDone(task, button) {
+  if (!confirm("Are you sure this task is completed?")) {
+    return;
+  }
 
   button.disabled = true;
   button.textContent = "Updating...";
 
   try {
-
     const body = new URLSearchParams();
 
     body.append("name", currentName);
     body.append("email", currentEmail);
-    body.append("taskId", taskId);
+    body.append("spreadsheetId", task.spreadsheetId);
+    body.append("sheetId", task.sheetId);
+    body.append("rowNumber", task.rowNumber);
 
     const response = await fetch(API_URL, {
       method: "POST",
@@ -341,12 +600,14 @@ async function markDone(taskId, button) {
       body: body.toString()
     });
 
-    if (!response.ok) throw new Error("Server error: " + response.status);
+    if (!response.ok) {
+      throw new Error("Server error: " + response.status);
+    }
 
     const result = await response.json();
 
     if (!result.success) {
-      throw new Error(result.message || "Could not update task.");
+      throw new Error(result.message);
     }
 
     showMessage("dashboardMessage", result.message);
@@ -354,7 +615,6 @@ async function markDone(taskId, button) {
     await refreshTasks();
 
   } catch (error) {
-
     showMessage(
       "dashboardMessage",
       "Update error: " + error.message
@@ -366,19 +626,26 @@ async function markDone(taskId, button) {
 }
 
 async function refreshTasks() {
+  const params = new URLSearchParams();
 
-  const url = API_URL +
-    "?name=" + encodeURIComponent(currentName) +
-    "&email=" + encodeURIComponent(currentEmail);
+  params.append("name", currentName);
+  params.append("email", currentEmail);
+  params.append("urls", JSON.stringify(selectedUrls));
 
   try {
+    const response = await fetch(
+      API_URL + "?" + params.toString()
+    );
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Server error: " + response.status);
+    if (!response.ok) {
+      throw new Error("Server error: " + response.status);
+    }
 
     const result = await response.json();
 
-    if (!result.success) throw new Error(result.message);
+    if (!result.success) {
+      throw new Error(result.message);
+    }
 
     renderDashboard(result);
 
@@ -388,7 +655,6 @@ async function refreshTasks() {
     );
 
   } catch (error) {
-
     showMessage(
       "dashboardMessage",
       "Refresh error: " + error.message
@@ -397,12 +663,15 @@ async function refreshTasks() {
 }
 
 function logout() {
-
   currentName = "";
   currentEmail = "";
+  currentTasks = [];
 
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("dashboard")
+    .classList.add("hidden");
+
+  document.getElementById("loginBox")
+    .classList.remove("hidden");
 
   document.getElementById("employeeName").value = "";
   document.getElementById("employeeEmail").value = "";
@@ -410,6 +679,9 @@ function logout() {
   showMessage("loginMessage", "");
   showMessage("dashboardMessage", "");
 }
+
+// Start
+loadSavedUrls();
 
 </script>
 </body>
