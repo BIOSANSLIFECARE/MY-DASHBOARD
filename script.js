@@ -440,8 +440,12 @@ async function markDone(task, button) {
     return;
   }
 
+  const card = button.closest(".task");
+
   button.disabled = true;
   button.textContent = "Updating...";
+  button.classList.add("neon-btn");
+  if (card) card.classList.add("neon-working");
 
   try {
     const body = new URLSearchParams();
@@ -476,6 +480,14 @@ async function markDone(task, button) {
       true
     );
 
+    // green neon flash, then reload the list
+    if (card) {
+      card.classList.remove("neon-working");
+      card.classList.add("neon-success");
+    }
+    button.textContent = "Done ✓";
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
     await refreshTasks();
 
   } catch (error) {
@@ -484,6 +496,8 @@ async function markDone(task, button) {
       "Update error: " + error.message
     );
 
+    if (card) card.classList.remove("neon-working", "neon-success");
+    button.classList.remove("neon-btn");
     button.disabled = false;
     button.textContent = "Mark Done";
   }

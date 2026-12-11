@@ -544,3 +544,86 @@ button:disabled {
 @media (max-width: 380px) {
   .cards { grid-template-columns: 1fr; }
 }
+
+/* ---------- NEON BORDER ANIMATION (Mark Done) ---------- */
+@property --neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes neonSpin {
+  to { --neon-angle: 360deg; }
+}
+
+@keyframes neonPulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(0, 229, 255, .45), 0 0 22px rgba(124, 58, 237, .30); }
+  50%      { box-shadow: 0 0 16px rgba(0, 229, 255, .85), 0 0 42px rgba(124, 58, 237, .55); }
+}
+
+@keyframes neonSuccessPulse {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+.task { position: relative; }
+
+.task::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: 14px;
+  background: conic-gradient(
+    from var(--neon-angle),
+    #00e5ff, #7c3aed, #ff2bd6, #00e5ff
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+
+/* while the task is being updated */
+.task.neon-working {
+  animation: neonPulse 1.1s ease-in-out infinite;
+}
+
+.task.neon-working::after {
+  opacity: 1;
+  animation: neonSpin 1.2s linear infinite;
+}
+
+/* after the server says "done" */
+.task.neon-success {
+  animation: neonSuccessPulse .6s ease;
+  box-shadow: 0 0 10px rgba(18, 211, 138, .8), 0 0 34px rgba(18, 211, 138, .5);
+}
+
+.task.neon-success::after {
+  opacity: 1;
+  background: conic-gradient(
+    from var(--neon-angle),
+    #12d38a, #00e5ff, #12d38a
+  );
+  animation: neonSpin 1.2s linear infinite;
+}
+
+/* the button itself glows when clicked */
+.task button.neon-btn {
+  box-shadow: 0 0 0 2px #fff, 0 0 14px 3px rgba(0, 229, 255, .9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task.neon-working, .task.neon-success,
+  .task.neon-working::after, .task.neon-success::after {
+    animation: none;
+  }
+}
