@@ -4,163 +4,49 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Global Checklist Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  padding: 18px;
-  font-family: Arial, sans-serif;
-  background: #f2f5fa;
-  color: #17365d;
-}
-
-.container {
-  max-width: 1100px;
-  margin: 25px auto;
-  padding: 25px;
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 5px 25px #0001;
-}
-
-h1, .subtitle { text-align: center; }
-.subtitle { color: #777; }
-
-input {
-  width: 100%;
-  padding: 13px;
-  margin: 8px 0 14px;
-  border: 1px solid #bbc7d5;
-  border-radius: 8px;
-  font-size: 15px;
-}
-
-button {
-  padding: 12px 17px;
-  border: 0;
-  border-radius: 8px;
-  background: #1554b5;
-  color: white;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .55;
-  cursor: not-allowed;
-}
-
-.primary {
-  width: 100%;
-  margin-top: 10px;
-}
-
-.secondary {
-  background: #eaf0fa;
-  color: #1554b5;
-}
-
-.remove {
-  background: #fff0f0;
-  color: #b42318;
-}
-
-.url-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.url-row input { flex: 1; min-width: 0; }
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin: 25px 0;
-}
-
-.card {
-  background: #edf3fc;
-  padding: 18px 10px;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  text-align: center;
-  cursor: pointer;
-}
-
-.card.active { border-color: #1554b5; }
-
-.card strong {
-  display: block;
-  font-size: 28px;
-  margin-bottom: 7px;
-}
-
-.task {
-  border: 1px solid #e0e5ed;
-  border-radius: 10px;
-  padding: 16px;
-  margin: 12px 0;
-}
-
-.task h3 { margin-top: 0; }
-
-.muted {
-  color: #68778a;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.sheet-name {
-  font-size: 13px;
-  color: #52657b;
-}
-
-.status { color: #b7791f; font-weight: bold; }
-.done { color: #16834a; font-weight: bold; }
-
-.message {
-  margin-top: 15px;
-  text-align: center;
-  color: #b42318;
-  overflow-wrap: anywhere;
-}
-
-.success { color: #16834a; }
-
-.hidden { display: none; }
-
-.toprow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-@media(max-width:700px) {
-  .cards { grid-template-columns: repeat(2, 1fr); }
-  .container { padding: 17px; }
-}
-
-@media(max-width:400px) {
-  .cards { grid-template-columns: 1fr 1fr; }
-}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-<div class="container">
 
-<h1>☑️ GLOBAL CHECKLIST</h1>
-<p class="subtitle">Employee Task Management Dashboard</p>
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7.5"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Global Checklist</div>
+        <div class="brand-sub">Employee Task Management</div>
+      </div>
+    </div>
+
+    <div class="user-chip hidden" id="userChip">
+      <div class="avatar" id="userAvatar">A</div>
+      <span class="name" id="userChipName"></span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
 
 <!-- CONNECT SHEETS -->
-<div id="connectBox">
-  <h2>Connect Checklist Sheets</h2>
+<div id="connectBox" class="auth-wrap">
+ <div class="panel">
+  <div class="panel-head">
+    <span class="eyebrow">Step 1 of 2</span>
+    <h2>Connect Checklist Sheets</h2>
+    <p>Link the Google Spreadsheets that hold your team's checklists.</p>
+  </div>
+
   <label>Google Spreadsheet URLs</label>
 
   <div id="urlList"></div>
@@ -169,9 +55,9 @@ button:disabled {
     + Add Another Sheet
   </button>
 
-  <p class="muted">
-    Add your Google Sheet URLs. URLs are saved in this browser.
-    The Apps Script owner must have Editor access to every sheet.
+  <p class="hint">
+    URLs are saved in this browser. The Apps Script owner must have
+    Editor access to every sheet.
   </p>
 
   <button class="primary" id="connectButton"
@@ -180,11 +66,17 @@ button:disabled {
   </button>
 
   <p id="connectMessage" class="message"></p>
+ </div>
 </div>
 
 <!-- EMPLOYEE LOGIN -->
-<div id="loginBox" class="hidden">
-  <h2>Employee Login</h2>
+<div id="loginBox" class="auth-wrap hidden">
+ <div class="panel">
+  <div class="panel-head">
+    <span class="eyebrow">Step 2 of 2</span>
+    <h2>Employee Login</h2>
+    <p>Sign in with your registered name and email to see your tasks.</p>
+  </div>
 
   <label>Employee Name</label>
   <input id="employeeName" placeholder="Enter your name">
@@ -198,10 +90,11 @@ button:disabled {
   </button>
 
   <button class="secondary primary" onclick="backToSheets()">
-    Change Sheets
+    ← Change Sheets
   </button>
 
   <p id="loginMessage" class="message"></p>
+ </div>
 </div>
 
 <!-- DASHBOARD -->
@@ -213,7 +106,7 @@ button:disabled {
       <p class="muted" id="employeeInfo"></p>
     </div>
 
-    <div>
+    <div class="actions">
       <button class="secondary" id="refreshButton"
               onclick="refreshTasks()">Refresh ↻</button>
       <button onclick="logout()">Logout</button>
@@ -224,537 +117,64 @@ button:disabled {
 
     <div class="card active" id="allCard"
          onclick="setFilter('All')">
+      <div class="card-icon i-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+      </div>
       <strong id="totalTasks">0</strong>
-      Total Tasks
+      <span class="card-label">Total Tasks</span>
     </div>
 
     <div class="card" id="todayCard"
          onclick="setFilter('Today')">
+      <div class="card-icon i-violet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+      </div>
       <strong id="todayTasks">0</strong>
-      Today Tasks
+      <span class="card-label">Today Tasks</span>
     </div>
 
     <div class="card" id="pendingCard"
          onclick="setFilter('Pending')">
+      <div class="card-icon i-amber">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+      </div>
       <strong id="pendingTasks">0</strong>
-      Pending Tasks
+      <span class="card-label">Pending Tasks</span>
     </div>
 
     <div class="card" id="completedCard"
          onclick="setFilter('Completed')">
+      <div class="card-icon i-green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+      </div>
       <strong id="completedTasks">0</strong>
-      Completed Tasks
+      <span class="card-label">Completed Tasks</span>
     </div>
 
   </div>
 
-  <h2 id="taskHeading">All Tasks</h2>
+  <div class="progress-box">
+    <div class="progress-top">
+      <span>Overall progress</span>
+      <span id="progressText">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div class="list-head">
+    <h2 id="taskHeading">All Tasks</h2>
+    <span class="count-pill" id="taskCount">0</span>
+  </div>
 
   <div id="taskList"></div>
   <p id="dashboardMessage" class="message"></p>
 </div>
 
-</div>
+</main>
 
-<script>
-
-// YOUR DEPLOYED APPS SCRIPT WEB APP URL
-const API_URL =
-"https://script.google.com/macros/s/AKfycbytsOnzUHmwbXwHnxSlmus7AbN5LQ3gHYYHcgQ3uZOacHEEEOgWyi8Gm_8QYS5PsYLX/exec";
-
-const STORAGE_KEY = "globalChecklistUrls";
-
-let selectedUrls = [];
-let currentName = "";
-let currentEmail = "";
-let currentTasks = [];
-let currentFilter = "All";
-
-// MESSAGE
-function showMessage(id, message, success = false) {
-  const element = document.getElementById(id);
-  element.textContent = message;
-  element.classList.toggle("success", success);
-}
-
-// LOAD SAVED URLS
-function loadSavedUrls() {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]"
-    );
-
-    selectedUrls =
-      Array.isArray(saved) && saved.length ? saved : [""];
-
-  } catch (error) {
-    selectedUrls = [""];
-  }
-
-  renderUrls();
-}
-
-// SAVE URLS
-function saveUrls() {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(selectedUrls)
-  );
-}
-
-// DISPLAY URL INPUTS
-function renderUrls() {
-  const list = document.getElementById("urlList");
-  list.innerHTML = "";
-
-  selectedUrls.forEach((url, index) => {
-    const row = document.createElement("div");
-    row.className = "url-row";
-
-    const number = document.createElement("strong");
-    number.textContent = (index + 1) + ".";
-
-    const input = document.createElement("input");
-    input.type = "text";
-    input.placeholder =
-      "Paste Google Spreadsheet URL here";
-    input.value = url;
-
-    input.oninput = function() {
-      selectedUrls[index] = input.value;
-      saveUrls();
-    };
-
-    const remove = document.createElement("button");
-    remove.className = "remove";
-    remove.textContent = "Remove";
-    remove.disabled = selectedUrls.length === 1;
-
-    remove.onclick = function() {
-      selectedUrls.splice(index, 1);
-      saveUrls();
-      renderUrls();
-    };
-
-    row.appendChild(number);
-    row.appendChild(input);
-    row.appendChild(remove);
-    list.appendChild(row);
-  });
-}
-
-// ADD ANOTHER SHEET
-function addUrl() {
-  selectedUrls.push("");
-  renderUrls();
-}
-
-// CONNECT SHEETS
-function connectSheets() {
-  const urls = selectedUrls
-    .map(url => url.trim())
-    .filter(Boolean);
-
-  if (!urls.length) {
-    showMessage(
-      "connectMessage",
-      "Please enter at least one Google Sheet URL."
-    );
-    return;
-  }
-
-  if (urls.length > 10) {
-    showMessage(
-      "connectMessage",
-      "Maximum 10 spreadsheets can be connected."
-    );
-    return;
-  }
-
-  const valid = urls.every(url =>
-    /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[a-zA-Z0-9_-]+/.test(url)
-  );
-
-  if (!valid) {
-    showMessage(
-      "connectMessage",
-      "Please enter valid Google Spreadsheet URLs."
-    );
-    return;
-  }
-
-  selectedUrls = [...new Set(urls)];
-  saveUrls();
-
-  document.getElementById("connectBox")
-    .classList.add("hidden");
-
-  document.getElementById("loginBox")
-    .classList.remove("hidden");
-
-  showMessage("connectMessage", "");
-}
-
-// BACK TO SHEET SCREEN
-function backToSheets() {
-  document.getElementById("loginBox")
-    .classList.add("hidden");
-
-  document.getElementById("connectBox")
-    .classList.remove("hidden");
-}
-
-// API GET REQUEST
-async function getTasksFromServer() {
-  const params = new URLSearchParams();
-
-  params.append("name", currentName);
-  params.append("email", currentEmail);
-  params.append("urls", JSON.stringify(selectedUrls));
-  params.append("_ts", Date.now());
-
-  const response = await fetch(
-    API_URL + "?" + params.toString(),
-    { cache: "no-store" }
-  );
-
-  if (!response.ok) {
-    throw new Error("Server error: " + response.status);
-  }
-
-  return await response.json();
-}
-
-// EMPLOYEE LOGIN
-async function login() {
-  const name = document.getElementById("employeeName")
-    .value.trim();
-
-  const email = document.getElementById("employeeEmail")
-    .value.trim();
-
-  if (!name || !email) {
-    showMessage(
-      "loginMessage",
-      "Please enter employee name and email."
-    );
-    return;
-  }
-
-  if (!selectedUrls.length ||
-      !selectedUrls.some(url => url.trim())) {
-    showMessage(
-      "loginMessage",
-      "Please connect your sheets first."
-    );
-    return;
-  }
-
-  const button = document.getElementById("loginButton");
-  button.disabled = true;
-  button.textContent = "Checking...";
-
-  currentName = name;
-  currentEmail = email;
-
-  try {
-    const result = await getTasksFromServer();
-
-    if (!result.success) {
-      throw new Error(result.message || "Login failed.");
-    }
-
-    document.getElementById("loginBox")
-      .classList.add("hidden");
-
-    document.getElementById("dashboard")
-      .classList.remove("hidden");
-
-    currentFilter = "All";
-    renderDashboard(result);
-
-    if (result.sheetErrors && result.sheetErrors.length) {
-      showMessage(
-        "dashboardMessage",
-        result.sheetErrors.join(" | ")
-      );
-    }
-
-  } catch (error) {
-    currentName = "";
-    currentEmail = "";
-
-    showMessage(
-      "loginMessage",
-      "Login error: " + error.message
-    );
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "Login to Dashboard";
-  }
-}
-
-// PARSE DATE
-function parseTaskDate(value) {
-  if (!value) return null;
-
-  const text = String(value).trim();
-
-  // dd/MM/yyyy or dd/MM/yyyy HH:mm:ss
-  const match = text.match(
-    /^(\d{1,2})\/(\d{1,2})\/(\d{4})/
-  );
-
-  if (match) {
-    return new Date(
-      Number(match[3]),
-      Number(match[2]) - 1,
-      Number(match[1])
-    );
-  }
-
-  const date = new Date(text);
-  return isNaN(date.getTime()) ? null : date;
-}
-
-// CHECK TODAY TASK
-function isTodayTask(task) {
-  const taskDate = parseTaskDate(task.planned);
-  if (!taskDate) return false;
-
-  const today = new Date();
-
-  return taskDate.getDate() === today.getDate() &&
-    taskDate.getMonth() === today.getMonth() &&
-    taskDate.getFullYear() === today.getFullYear();
-}
-
-// RENDER DASHBOARD
-function renderDashboard(result) {
-  document.getElementById("welcome").textContent =
-    "Welcome, " + result.employee.name;
-
-  document.getElementById("employeeInfo").textContent =
-    (result.employee.department || "") +
-    " | " + result.employee.email;
-
-  currentTasks = result.tasks || [];
-
-  document.getElementById("totalTasks").textContent =
-    currentTasks.length;
-
-  document.getElementById("todayTasks").textContent =
-    currentTasks.filter(isTodayTask).length;
-
-  document.getElementById("pendingTasks").textContent =
-    currentTasks.filter(t => t.status === "Pending").length;
-
-  document.getElementById("completedTasks").textContent =
-    currentTasks.filter(t => t.status === "Completed").length;
-
-  renderTasks();
-}
-
-// FILTER CARDS
-function setFilter(filter) {
-  currentFilter = filter;
-
-  document.getElementById("allCard")
-    .classList.toggle("active", filter === "All");
-
-  document.getElementById("todayCard")
-    .classList.toggle("active", filter === "Today");
-
-  document.getElementById("pendingCard")
-    .classList.toggle("active", filter === "Pending");
-
-  document.getElementById("completedCard")
-    .classList.toggle("active", filter === "Completed");
-
-  renderTasks();
-}
-
-// DISPLAY TASKS
-function renderTasks() {
-  const list = document.getElementById("taskList");
-  list.innerHTML = "";
-
-  document.getElementById("taskHeading").textContent =
-    currentFilter === "All"
-      ? "All Tasks"
-      : currentFilter + " Tasks";
-
-  const filtered = currentTasks.filter(task => {
-    if (currentFilter === "All") return true;
-    if (currentFilter === "Today") return isTodayTask(task);
-    return task.status === currentFilter;
-  });
-
-  if (!filtered.length) {
-    const empty = document.createElement("p");
-    empty.textContent = "No tasks found.";
-    list.appendChild(empty);
-    return;
-  }
-
-  filtered.forEach(task => {
-    const div = document.createElement("div");
-    div.className = "task";
-
-    const title = document.createElement("h3");
-    title.textContent = task.task || "Untitled Task";
-
-    const details = document.createElement("p");
-    details.className = "muted";
-    details.textContent =
-      "Task ID: " + (task.taskId || "-") +
-      " | Frequency: " + (task.frequency || "-") +
-      " | Planned: " + (task.planned || "-");
-
-    const source = document.createElement("p");
-    source.className = "sheet-name";
-    source.textContent =
-      "Spreadsheet: " + (task.spreadsheetName || "") +
-      " | Tab: " + (task.sheetName || "");
-
-    const status = document.createElement("p");
-    status.className =
-      task.status === "Completed" ? "done" : "status";
-
-    status.textContent =
-      task.status === "Completed"
-        ? "✓ Completed | " + (task.actual || "")
-        : "● Pending";
-
-    div.appendChild(title);
-    div.appendChild(details);
-    div.appendChild(source);
-    div.appendChild(status);
-
-    if (task.status !== "Completed") {
-      const button = document.createElement("button");
-      button.textContent = "Mark Done";
-      button.onclick = () => markDone(task, button);
-      div.appendChild(button);
-    }
-
-    list.appendChild(div);
-  });
-}
-
-// MARK TASK DONE
-async function markDone(task, button) {
-  if (!confirm("Are you sure this task is completed?")) {
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "Updating...";
-
-  try {
-    const body = new URLSearchParams();
-
-    body.append("name", currentName);
-    body.append("email", currentEmail);
-    body.append("spreadsheetId", task.spreadsheetId);
-    body.append("sheetId", task.sheetId);
-    body.append("rowNumber", task.rowNumber);
-
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: body.toString()
-    });
-
-    if (!response.ok) {
-      throw new Error("Server error: " + response.status);
-    }
-
-    const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(result.message || "Update failed.");
-    }
-
-    showMessage(
-      "dashboardMessage",
-      result.message || "Task updated successfully.",
-      true
-    );
-
-    await refreshTasks();
-
-  } catch (error) {
-    showMessage(
-      "dashboardMessage",
-      "Update error: " + error.message
-    );
-
-    button.disabled = false;
-    button.textContent = "Mark Done";
-  }
-}
-
-// REFRESH TASKS
-async function refreshTasks() {
-  const button = document.getElementById("refreshButton");
-
-  button.disabled = true;
-  button.textContent = "Refreshing...";
-
-  try {
-    const result = await getTasksFromServer();
-
-    if (!result.success) {
-      throw new Error(result.message || "Refresh failed.");
-    }
-
-    renderDashboard(result);
-
-    showMessage(
-      "dashboardMessage",
-      "Latest tasks loaded successfully!",
-      true
-    );
-
-  } catch (error) {
-    showMessage(
-      "dashboardMessage",
-      "Refresh error: " + error.message
-    );
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "Refresh ↻";
-  }
-}
-
-// LOGOUT
-function logout() {
-  currentName = "";
-  currentEmail = "";
-  currentTasks = [];
-  currentFilter = "All";
-
-  document.getElementById("dashboard")
-    .classList.add("hidden");
-
-  document.getElementById("loginBox")
-    .classList.remove("hidden");
-
-  document.getElementById("employeeName").value = "";
-  document.getElementById("employeeEmail").value = "";
-
-  showMessage("loginMessage", "");
-  showMessage("dashboardMessage", "");
-}
-
-// START
-loadSavedUrls();
-
-</script>
+<script src="config.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
